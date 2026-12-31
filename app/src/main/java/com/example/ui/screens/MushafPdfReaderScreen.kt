@@ -60,12 +60,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -366,6 +368,7 @@ fun MushafPdfReaderScreen(
     var autoScrollSpeed by remember { mutableFloatStateOf(1.6f) }
     var showSurahIndexSheet by remember { mutableStateOf(false) }
     var showQuickPageJumpSheet by remember { mutableStateOf(false) }
+    var showReaderActionsSheet by remember { mutableStateOf(false) }
 
     val verticalCenteredIndex by remember(activePageCount) {
         derivedStateOf {
@@ -1009,383 +1012,40 @@ fun MushafPdfReaderScreen(
             }
         }
 
-        // Overlay Compact Top Bar (يختفي بلمسة واحدة لعرض الصفحة بملء الشاشة)
+        // Overlay Slim Position-Only Top Line (بدون أزرار أو أيقونات — يختفي مع بقية الأشرطة)
         AnimatedVisibility(
             visible = showHud,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-                Surface(
-                    color = hudContainerColor,
-                    border = BorderStroke(0.6.dp, tokens.accentGold.copy(alpha = 0.25f)),
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                IconButton(
-                                    onClick = onBack,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .testTag("pdf_back_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(id = R.string.cd_back),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = displayedSurah.nameArabic,
-                                        fontFamily = AmiriFontFamily,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = if (activeSurahNumber in 1..114) {
-                                            "• ${relativePage.toArabicIndic()}/${activePageCount.toArabicIndic()}"
-                                        } else {
-                                            "• ص ${absolutePage.toArabicIndic()}/ج${currentJuz.toArabicIndic()}"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = tokens.accentGold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (quranAudioManager != null) {
-                                    IconButton(
-                                        onClick = {
-                                            val state = quranAudioManager.audioState.value
-                                            val targetSurah = displayedSurah
-                                            if (state.surahNumber == targetSurah.number && state.isActive) {
-                                                onOpenAudioPlayer()
-                                            } else {
-                                                scope.launch {
-                                                    val prefs = preferencesRepository.getCurrentPreferences()
-                                                    val ayahs = quranRepository?.getAyahsOfflineFirst(targetSurah.number).orEmpty()
-                                                    quranAudioManager.playSurah(
-                                                        surahNumber = targetSurah.number,
-                                                        surahNameArabic = targetSurah.nameArabic,
-                                                        reciter = prefs.quranReciter,
-                                                        ayahs = ayahs,
-                                                        offlineOnlyMode = prefs.offlineOnlyMode
-                                                    )
-                                                    onOpenAudioPlayer()
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .testTag("pdf_audio_play_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Headphones,
-                                            contentDescription = "الاستماع لتلاوة السورة",
-                                            tint = tokens.accentGold,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                                IconButton(
-                                    onClick = { toggleFullMushafMode() },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("pdf_scope_toggle_button")
-                                ) {
-                                    Icon(
-                                        imageVector = if (activeSurahNumber in 1..114) Icons.Rounded.ViewAgenda else Icons.AutoMirrored.Rounded.MenuBook,
-                                        contentDescription = if (activeSurahNumber in 1..114) "عرض المصحف كاملاً" else "عرض السورة فقط",
-                                        tint = tokens.accentGold,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { showSurahIndexSheet = true },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("pdf_surah_index_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                                        contentDescription = "فهرس السور",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        enhanceVerseClarity = !enhanceVerseClarity
-                                        onShowMessage(
-                                            if (enhanceVerseClarity) "تم تفعيل وضع وضوح الآيات وتغميق الخط" else "تم تفعيل العرض الطبيعي للورق"
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("pdf_clarity_toggle")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoFixHigh,
-                                        contentDescription = "توضيح الآيات وتغميق الخط",
-                                        tint = if (enhanceVerseClarity) tokens.accentGold else Color.White,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        val nextIdx = (paperMode.ordinal + 1) % PdfPaperMode.entries.size
-                                        paperMode = PdfPaperMode.entries[nextIdx]
-                                        onShowMessage("وضع القراءة: ${paperMode.arabicLabel}")
-                                    },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("pdf_paper_mode_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Palette,
-                                        contentDescription = "تغيير وضع الورق",
-                                        tint = tokens.accentGold,
-                                        modifier = Modifier.size(17.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        isFullScreen = !isFullScreen
-                                        if (isFullScreen) showHud = false
-                                    },
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("pdf_fullscreen_toggle")
-                                ) {
-                                    Icon(
-                                        imageVector = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                                        contentDescription = "شاشة كاملة",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Compact zoom button + font-size slider row
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    val nextZoom = nextMushafZoomStep(zoomScale)
-                                    zoomScale = nextZoom
-                                    scope.launch {
-                                        preferencesRepository.setMushafPageZoom(nextZoom)
-                                    }
-                                    val pct = (nextZoom * 100).roundToInt().toArabicIndic()
-                                    onShowMessage("تكبير خط المصحف: $pct٪")
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("pdf_zoom_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (zoomScale >= 2.55f) Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
-                                    contentDescription = "تكبير وتصغير الخط",
-                                    tint = if (zoomScale > 1.05f) tokens.accentGold else Color.White,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                            }
-                            Text(
-                                text = "حجم الخط",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 1
-                            )
-                            Slider(
-                                value = zoomScale.coerceIn(1f, 2.6f),
-                                onValueChange = { zoomScale = it },
-                                onValueChangeFinished = {
-                                    val clamped = zoomScale.coerceIn(1f, 2.6f)
-                                    zoomScale = clamped
-                                    scope.launch {
-                                        preferencesRepository.setMushafPageZoom(clamped)
-                                    }
-                                },
-                                valueRange = 1f..2.6f,
-                                colors = SliderDefaults.colors(
-                                    thumbColor = tokens.accentGold,
-                                    activeTrackColor = tokens.accentGold,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.24f)
-                                ),
-                                modifier = Modifier
-                                    .width(120.dp)
-                                    .height(24.dp)
-                                    .testTag("pdf_zoom_slider")
-                            )
-                            Text(
-                                text = "${(zoomScale * 100).roundToInt().toArabicIndic()}٪",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = tokens.accentGold,
-                                maxLines = 1
-                            )
-                        }
-
-                        // Compact Top-Bar Reading Mode Segmented Switcher (تقليب | متصل | الآيات الطويلة)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 1.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val isPageFlip = !showPureAyahsMushaf && readingMode == MushafReadingMode.PAGE_FLIP
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isPageFlip) tokens.accentGold else Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(
-                                    0.7.dp,
-                                    if (isPageFlip) tokens.accentGold else Color.White.copy(alpha = 0.16f)
-                                ),
-                                onClick = { switchReadingMode(MushafReadingMode.PAGE_FLIP) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 28.dp)
-                                    .testTag("pdf_mode_page_flip")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                                        contentDescription = "وضع تقليب الصفحات",
-                                        tint = if (isPageFlip) Color(0xFF1A1404) else tokens.accentGold,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = "تقليب",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPageFlip) Color(0xFF1A1404) else Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            val isVerticalFeed = !showPureAyahsMushaf && readingMode == MushafReadingMode.VERTICAL_FEED
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isVerticalFeed) tokens.accentGold else Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(
-                                    0.7.dp,
-                                    if (isVerticalFeed) tokens.accentGold else Color.White.copy(alpha = 0.16f)
-                                ),
-                                onClick = { switchReadingMode(MushafReadingMode.VERTICAL_FEED) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 28.dp)
-                                    .testTag("pdf_mode_vertical_feed")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwipeVertical,
-                                        contentDescription = "وضع التمرير المتصل",
-                                        tint = if (isVerticalFeed) Color(0xFF1A1404) else tokens.accentGold,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = "متصل",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isVerticalFeed) Color(0xFF1A1404) else Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-
-                            val isPureAyahs = showPureAyahsMushaf
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isPureAyahs) tokens.accentGold else Color.White.copy(alpha = 0.08f),
-                                border = BorderStroke(
-                                    0.7.dp,
-                                    if (isPureAyahs) tokens.accentGold else Color.White.copy(alpha = 0.16f)
-                                ),
-                                onClick = {
-                                    isAutoScrolling = false
-                                    showPureAyahsMushaf = true
-                                    scope.launch { pureAyahsListState.scrollToItem(0) }
-                                    onShowMessage("وضع الآيات الطويلة — قراءة متصلة بخط عريض وواضح")
-                                },
-                                modifier = Modifier
-                                    .weight(1.25f)
-                                    .heightIn(min = 28.dp)
-                                    .testTag("pdf_mode_ayahs_long")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.Article,
-                                        contentDescription = "وضع الآيات الطويلة",
-                                        tint = if (isPureAyahs) Color(0xFF1A1404) else tokens.accentGold,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text(
-                                        text = "الآيات الطويلة",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isPureAyahs) Color(0xFF1A1404) else Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+            Surface(
+                color = hudContainerColor,
+                border = BorderStroke(0.5.dp, tokens.accentGold.copy(alpha = 0.20f)),
+                shadowElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = if (activeSurahNumber in 1..114) {
+                        "${displayedSurah.nameArabic} • صفحة ${relativePage.toArabicIndic()} من ${activePageCount.toArabicIndic()}"
+                    } else {
+                        "${displayedSurah.nameArabic} • صفحة ${absolutePage.toArabicIndic()} من ${totalPages.toArabicIndic()}"
+                    },
+                    fontFamily = AmiriFontFamily,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("pdf_top_position_label")
+                )
             }
+        }
 
         // Overlay Redesigned Ergonomic Page Switcher & Auto-Advance Dock
         AnimatedVisibility(
@@ -1613,6 +1273,74 @@ fun MushafPdfReaderScreen(
                                     )
                                 }
                             }
+
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color.White.copy(alpha = 0.12f),
+                                border = BorderStroke(0.8.dp, tokens.accentGold.copy(alpha = 0.45f)),
+                                onClick = { showReaderActionsSheet = true },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("pdf_actions_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MoreHoriz,
+                                        contentDescription = "خيارات القارئ",
+                                        tint = tokens.accentGold,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        // Compact font-size slider row moved into bottom control bar
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "حجم الخط",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Slider(
+                                value = zoomScale.coerceIn(1f, 2.6f),
+                                onValueChange = { zoomScale = it },
+                                onValueChangeFinished = {
+                                    val clamped = zoomScale.coerceIn(1f, 2.6f)
+                                    zoomScale = clamped
+                                    scope.launch {
+                                        preferencesRepository.setMushafPageZoom(clamped)
+                                    }
+                                },
+                                valueRange = 1f..2.6f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = tokens.accentGold,
+                                    activeTrackColor = tokens.accentGold,
+                                    inactiveTrackColor = Color.White.copy(alpha = 0.24f)
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(22.dp)
+                                    .testTag("pdf_zoom_slider")
+                            )
+                            Text(
+                                text = "${(zoomScale * 100).roundToInt().toArabicIndic()}٪",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.accentGold,
+                                maxLines = 1
+                            )
                         }
 
                         // Ultra-Slim Scrubber Slider across pages
@@ -1679,6 +1407,312 @@ fun MushafPdfReaderScreen(
                         }
                     }
                 }
+        }
+    }
+
+    if (showReaderActionsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showReaderActionsSheet = false },
+            containerColor = Color(0xFF10241E),
+            contentColor = Color.White
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "خيارات القارئ",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.accentGold
+                    )
+                    Text(
+                        text = "${displayedSurah.nameArabic} • ج${currentJuz.toArabicIndic()}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // Reading Mode Segmented Switcher (تقليب | متصل | الآيات الطويلة)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val isPageFlip = !showPureAyahsMushaf && readingMode == MushafReadingMode.PAGE_FLIP
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isPageFlip) tokens.accentGold else Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(
+                            0.8.dp,
+                            if (isPageFlip) tokens.accentGold else Color.White.copy(alpha = 0.16f)
+                        ),
+                        onClick = {
+                            switchReadingMode(MushafReadingMode.PAGE_FLIP)
+                            showReaderActionsSheet = false
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp)
+                            .testTag("pdf_mode_page_flip")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                contentDescription = "وضع تقليب الصفحات",
+                                tint = if (isPageFlip) Color(0xFF1A1404) else tokens.accentGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "تقليب",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isPageFlip) Color(0xFF1A1404) else Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    val isVerticalFeed = !showPureAyahsMushaf && readingMode == MushafReadingMode.VERTICAL_FEED
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isVerticalFeed) tokens.accentGold else Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(
+                            0.8.dp,
+                            if (isVerticalFeed) tokens.accentGold else Color.White.copy(alpha = 0.16f)
+                        ),
+                        onClick = {
+                            switchReadingMode(MushafReadingMode.VERTICAL_FEED)
+                            showReaderActionsSheet = false
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 42.dp)
+                            .testTag("pdf_mode_vertical_feed")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SwipeVertical,
+                                contentDescription = "وضع التمرير المتصل",
+                                tint = if (isVerticalFeed) Color(0xFF1A1404) else tokens.accentGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "متصل",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isVerticalFeed) Color(0xFF1A1404) else Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    val isPureAyahs = showPureAyahsMushaf
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isPureAyahs) tokens.accentGold else Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(
+                            0.8.dp,
+                            if (isPureAyahs) tokens.accentGold else Color.White.copy(alpha = 0.16f)
+                        ),
+                        onClick = {
+                            isAutoScrolling = false
+                            showPureAyahsMushaf = true
+                            showReaderActionsSheet = false
+                            scope.launch { pureAyahsListState.scrollToItem(0) }
+                            onShowMessage("وضع الآيات الطويلة — قراءة متصلة بخط عريض وواضح")
+                        },
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .heightIn(min = 42.dp)
+                            .testTag("pdf_mode_ayahs_long")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Article,
+                                contentDescription = "وضع الآيات الطويلة",
+                                tint = if (isPureAyahs) Color(0xFF1A1404) else tokens.accentGold,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "الآيات الطويلة",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isPureAyahs) Color(0xFF1A1404) else Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+
+                ReaderActionRow(
+                    icon = Icons.Rounded.Search,
+                    title = "فهرس السور والبحث",
+                    subtitle = "الانتقال السريع لأي سورة من ١١٤ سورة",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_surah_index_button",
+                    onClick = {
+                        showReaderActionsSheet = false
+                        showSurahIndexSheet = true
+                    }
+                )
+
+                if (quranAudioManager != null) {
+                    ReaderActionRow(
+                        icon = Icons.Rounded.Headphones,
+                        title = "الاستماع لتلاوة السورة",
+                        subtitle = displayedSurah.nameArabic,
+                        accentColor = tokens.accentGold,
+                        testTag = "pdf_audio_play_button",
+                        onClick = {
+                            showReaderActionsSheet = false
+                            val state = quranAudioManager.audioState.value
+                            val targetSurah = displayedSurah
+                            if (state.surahNumber == targetSurah.number && state.isActive) {
+                                onOpenAudioPlayer()
+                            } else {
+                                scope.launch {
+                                    val prefs = preferencesRepository.getCurrentPreferences()
+                                    val ayahs = quranRepository?.getAyahsOfflineFirst(targetSurah.number).orEmpty()
+                                    quranAudioManager.playSurah(
+                                        surahNumber = targetSurah.number,
+                                        surahNameArabic = targetSurah.nameArabic,
+                                        reciter = prefs.quranReciter,
+                                        ayahs = ayahs,
+                                        offlineOnlyMode = prefs.offlineOnlyMode
+                                    )
+                                    onOpenAudioPlayer()
+                                }
+                            }
+                        }
+                    )
+                }
+
+                ReaderActionRow(
+                    icon = if (activeSurahNumber in 1..114) Icons.Rounded.ViewAgenda else Icons.AutoMirrored.Rounded.MenuBook,
+                    title = if (activeSurahNumber in 1..114) "عرض المصحف كاملاً" else "عرض السورة فقط",
+                    subtitle = if (activeSurahNumber in 1..114) "التبديل إلى جميع صفحات المصحف" else displayedSurah.nameArabic,
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_scope_toggle_button",
+                    onClick = {
+                        showReaderActionsSheet = false
+                        toggleFullMushafMode()
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = Icons.Rounded.Bookmark,
+                    title = "حفظ علامة القراءة",
+                    subtitle = "صفحة ${absolutePage.toArabicIndic()} من ${totalPages.toArabicIndic()}",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_bookmark_button",
+                    onClick = {
+                        showReaderActionsSheet = false
+                        scope.launch {
+                            preferencesRepository.saveLastPdfMushafPage(absolutePage)
+                        }
+                        onShowMessage("تم حفظ موضع القراءة: ${displayedSurah.nameArabic} • صفحة ${absolutePage.toArabicIndic()}")
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = Icons.Rounded.Palette,
+                    title = "وضع الورق والمظهر",
+                    subtitle = paperMode.arabicLabel,
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_paper_mode_button",
+                    onClick = {
+                        val nextIdx = (paperMode.ordinal + 1) % PdfPaperMode.entries.size
+                        paperMode = PdfPaperMode.entries[nextIdx]
+                        onShowMessage("وضع القراءة: ${paperMode.arabicLabel}")
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = Icons.Rounded.AutoFixHigh,
+                    title = "توضيح الآيات وتغميق الخط",
+                    subtitle = if (enhanceVerseClarity) "مفعّل" else "العرض الطبيعي للورق",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_clarity_toggle",
+                    onClick = {
+                        enhanceVerseClarity = !enhanceVerseClarity
+                        onShowMessage(
+                            if (enhanceVerseClarity) "تم تفعيل وضع وضوح الآيات وتغميق الخط" else "تم تفعيل العرض الطبيعي للورق"
+                        )
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = if (zoomScale >= 2.55f) Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
+                    title = "تكبير وتصغير الخط",
+                    subtitle = "النسبة الحالية: ${(zoomScale * 100).roundToInt().toArabicIndic()}٪",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_zoom_button",
+                    onClick = {
+                        val nextZoom = nextMushafZoomStep(zoomScale)
+                        zoomScale = nextZoom
+                        scope.launch {
+                            preferencesRepository.setMushafPageZoom(nextZoom)
+                        }
+                        val pct = (nextZoom * 100).roundToInt().toArabicIndic()
+                        onShowMessage("تكبير خط المصحف: $pct٪")
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = if (isFullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+                    title = if (isFullScreen) "إظهار شريط النظام" else "وضع الشاشة الكاملة",
+                    subtitle = if (isFullScreen) "ملء الشاشة مفعّل" else "ملء الشاشة متوقف",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_fullscreen_toggle",
+                    onClick = {
+                        isFullScreen = !isFullScreen
+                        if (isFullScreen) showHud = false
+                        showReaderActionsSheet = false
+                    }
+                )
+
+                ReaderActionRow(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    title = "العودة",
+                    subtitle = "الرجوع إلى قائمة السور",
+                    accentColor = tokens.accentGold,
+                    testTag = "pdf_back_button",
+                    onClick = {
+                        showReaderActionsSheet = false
+                        onBack()
+                    }
+                )
+            }
         }
     }
 
@@ -2764,3 +2798,64 @@ private fun LongAyahsMushafFeed(
     }
 }
 
+@Composable
+private fun ReaderActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    accentColor: Color,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White.copy(alpha = 0.06f),
+        border = BorderStroke(0.6.dp, Color.White.copy(alpha = 0.12f)),
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = accentColor,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.ChevronLeft,
+                contentDescription = null,
+                tint = accentColor.copy(alpha = 0.8f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
