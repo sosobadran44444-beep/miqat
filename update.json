@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "notes": "تحديث ميقات 1.3: تنبيه الصلاة على النبي في الخلفية، مكتبة أصوات الأذان والتنبيه المبكر، وتحسينات المصحف.",
+  "versionCode": 5,
+  "versionName": "1.4",
+  "notes": "تحديث ميقات 1.4: خط أكبر لصفحة المصحف مع شريط للتحكم في حجم الخط، وإعدادات مرتبة بشكل أوضح وأحجام خط أكبر، وشريط تنقل سفلي محسّن.",
   "downloadUrl": "https://raw.githubusercontent.com/sosobadran44444-beep/miqat/main/apk/miqat-app.apk"
 }
