@@ -69,7 +69,7 @@ data class UserPreferencesState(
     val lastReadSurahNumber: Int = 1,
     val lastReadAyahNumber: Int = 1,
     val lastPdfMushafPage: Int = 1,
-    val mushafPageZoom: Float = 1.30f,
+    val mushafPageZoom: Float = 1.0f,
     val quranReciter: QuranReciter = QuranReciter.ALAFASY,
     val appThemePalette: AppThemePalette = AppThemePalette.MASJID_EMERALD,
     val appAccentColor: AccentColorOption = AccentColorOption.PALETTE_DEFAULT,
@@ -140,7 +140,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_AYAH = intPreferencesKey("last_ayah")
         val LAST_PDF_MUSHAF_PAGE = intPreferencesKey("last_pdf_mushaf_page")
         val MUSHAF_PAGE_ZOOM = floatPreferencesKey("mushaf_page_zoom")
-        val MUSHAF_ZOOM_RESET_V1 = booleanPreferencesKey("mushaf_zoom_reset_v1")
+        val MUSHAF_ZOOM_RESET_V2 = booleanPreferencesKey("mushaf_zoom_reset_v2")
         val QURAN_RECITER = stringPreferencesKey("quran_reciter")
 
         val APP_THEME_PALETTE = stringPreferencesKey("app_theme_palette")
@@ -255,10 +255,10 @@ class UserPreferencesRepository(private val context: Context) {
             lastReadSurahNumber = prefs[Keys.LAST_SURAH] ?: 1,
             lastReadAyahNumber = prefs[Keys.LAST_AYAH] ?: 1,
             lastPdfMushafPage = (prefs[Keys.LAST_PDF_MUSHAF_PAGE] ?: 1).coerceIn(1, 569),
-            mushafPageZoom = if (prefs[Keys.MUSHAF_ZOOM_RESET_V1] == true) {
-                (prefs[Keys.MUSHAF_PAGE_ZOOM] ?: 1.30f).coerceIn(1f, 2.6f)
+            mushafPageZoom = if (prefs[Keys.MUSHAF_ZOOM_RESET_V2] == true) {
+                (prefs[Keys.MUSHAF_PAGE_ZOOM] ?: 1.0f).coerceIn(1f, 2.6f)
             } else {
-                1.30f
+                1.0f
             },
             quranReciter = QuranReciter.fromName(prefs[Keys.QURAN_RECITER]),
             appThemePalette = prefs[Keys.APP_THEME_PALETTE]?.let { AppThemePalette.fromName(it) }
@@ -437,9 +437,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun resetMushafZoomV1IfNeeded() {
         context.dataStore.edit { prefs ->
-            if (prefs[Keys.MUSHAF_ZOOM_RESET_V1] != true) {
-                prefs[Keys.MUSHAF_PAGE_ZOOM] = 1.30f
-                prefs[Keys.MUSHAF_ZOOM_RESET_V1] = true
+            if (prefs[Keys.MUSHAF_ZOOM_RESET_V2] != true) {
+                prefs[Keys.MUSHAF_PAGE_ZOOM] = 1.0f
+                prefs[Keys.MUSHAF_ZOOM_RESET_V2] = true
             }
         }
     }

@@ -363,7 +363,7 @@ fun MushafPdfReaderScreen(
     var isFullScreen by remember { mutableStateOf(true) }
     var paperMode by remember { mutableStateOf(PdfPaperMode.CRISP_WHITE) }
     var enhanceVerseClarity by remember { mutableStateOf(true) }
-    var zoomScale by remember { mutableFloatStateOf(1.30f) }
+    var zoomScale by remember { mutableFloatStateOf(1.0f) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var autoScrollSpeed by remember { mutableFloatStateOf(1.6f) }
     var showSurahIndexSheet by remember { mutableStateOf(false) }
