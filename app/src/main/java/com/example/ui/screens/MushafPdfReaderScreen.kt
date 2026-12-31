@@ -183,7 +183,7 @@ private fun nextMushafZoomStep(current: Float): Float = when {
 
 private class MushafPdfEngine {
     private val renderMutex = Mutex()
-    private val bitmapCache = LruCache<Long, Bitmap>(3)
+    private val bitmapCache = LruCache<Long, Bitmap>(2)
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
     var totalPages: Int = MushafPdfCatalog.TOTAL_PAGES
@@ -225,7 +225,7 @@ private class MushafPdfEngine {
         pageNumber: Int,
         targetWidthPx: Int
     ): Bitmap? {
-        val renderW = targetWidthPx.coerceIn(1800, 2400)
+        val renderW = targetWidthPx.coerceIn(1800, 2600)
         val key = cacheKey(pageNumber, renderW)
         bitmapCache.get(key)?.let { return it }
 
@@ -273,7 +273,7 @@ private class MushafPdfEngine {
         allowedRange: IntRange,
         targetWidthPx: Int
     ) {
-        val renderW = targetWidthPx.coerceIn(1800, 2400)
+        val renderW = targetWidthPx.coerceIn(1800, 2600)
         val next = (pageNumber + 1).coerceAtMost(allowedRange.last)
         val prev = (pageNumber - 1).coerceAtLeast(allowedRange.first)
         if (next != pageNumber && bitmapCache.get(cacheKey(next, renderW)) == null) {
@@ -792,9 +792,9 @@ fun MushafPdfReaderScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             val viewportWidthPx = with(density) { maxWidth.toPx() }
-            val targetWidthPx = (viewportWidthPx * zoomScale * if (enhanceVerseClarity) 2.0f else 1.75f)
+            val targetWidthPx = (viewportWidthPx * zoomScale * if (enhanceVerseClarity) 2.0f else 2.0f)
                 .roundToInt()
-                .coerceIn(1800, 2400)
+                .coerceIn(1800, 2600)
 
             LaunchedEffect(absolutePage, isPdfReady, targetWidthPx, activeRange, readingMode) {
                 if (isPdfReady) {

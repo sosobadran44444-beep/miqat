@@ -151,6 +151,7 @@ fun SettingsScreen(
     onShowMessage: (String) -> Unit,
     onStartPlayUpdate: (AppUpdateInfo) -> Unit = {},
     focusUpdatesSectionToken: Int = 0,
+    focusSalawatSectionToken: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
@@ -170,6 +171,12 @@ fun SettingsScreen(
     LaunchedEffect(focusUpdatesSectionToken) {
         if (focusUpdatesSectionToken > 0) {
             activeTab = SettingsCategoryTab.UPDATES
+        }
+    }
+
+    LaunchedEffect(focusSalawatSectionToken) {
+        if (focusSalawatSectionToken > 0) {
+            activeTab = SettingsCategoryTab.OVERVIEW
         }
     }
 
@@ -381,7 +388,9 @@ fun SettingsScreen(
                                 onOpenTab = { destination -> activeTab = destination },
                                 onOpenCityPicker = { showCityDialog = true },
                                 onOpenCalibration = { showPrayerCalibrationSheet = true },
-                                onToggleOfflineMode = viewModel::setOfflineOnlyMode
+                                onToggleOfflineMode = viewModel::setOfflineOnlyMode,
+                                onToggleSalawatReminder = viewModel::setSalawatReminderEnabled,
+                                onSelectSalawatInterval = viewModel::setSalawatReminderIntervalMinutes
                             )
                         }
                     }
@@ -535,6 +544,18 @@ fun SettingsScreen(
                                     onTestPreAdhan = viewModel::testPreAdhanReminder,
                                     onStopAdhan = viewModel::stopAdhan,
                                     onShowMessage = onShowMessage
+                                )
+                            }
+                        }
+
+                        item(key = "salawat_reminder_settings_section") {
+                            SettingsSectionCard(title = "تنبيه الصلاة على النبي") {
+                                SalawatReminderSettingsRow(
+                                    enabled = prefs.salawatReminderEnabled,
+                                    intervalMinutes = prefs.salawatReminderIntervalMinutes,
+                                    onToggleEnabled = viewModel::setSalawatReminderEnabled,
+                                    onSelectInterval = viewModel::setSalawatReminderIntervalMinutes,
+                                    testTagPrefix = "settings_adhan_salawat"
                                 )
                             }
                         }
@@ -966,7 +987,9 @@ private fun SettingsOrganizedOverviewHub(
     onOpenTab: (SettingsCategoryTab) -> Unit,
     onOpenCityPicker: () -> Unit,
     onOpenCalibration: () -> Unit,
-    onToggleOfflineMode: (Boolean) -> Unit
+    onToggleOfflineMode: (Boolean) -> Unit,
+    onToggleSalawatReminder: (Boolean) -> Unit,
+    onSelectSalawatInterval: (Int) -> Unit
 ) {
     val tokens = LocalMiqatTokens.current
 
@@ -1047,6 +1070,14 @@ private fun SettingsOrganizedOverviewHub(
                 onClick = { onOpenTab(SettingsCategoryTab.ADHAN) },
                 testTag = "overview_row_adhan"
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            SalawatReminderSettingsRow(
+                enabled = prefs.salawatReminderEnabled,
+                intervalMinutes = prefs.salawatReminderIntervalMinutes,
+                onToggleEnabled = onToggleSalawatReminder,
+                onSelectInterval = onSelectSalawatInterval,
+                testTagPrefix = "overview_salawat"
+            )
         }
 
         SettingsSectionCard(title = "٣. المظهر والساعة والشاشة الرئيسية") {
@@ -1101,6 +1132,120 @@ private fun SettingsOrganizedOverviewHub(
                 onClick = { onOpenTab(SettingsCategoryTab.UPDATES) },
                 testTag = "overview_row_updates"
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SalawatReminderSettingsRow(
+    enabled: Boolean,
+    intervalMinutes: Int,
+    onToggleEnabled: (Boolean) -> Unit,
+    onSelectInterval: (Int) -> Unit,
+    testTagPrefix: String
+) {
+    val tokens = LocalMiqatTokens.current
+    val options = remember {
+        listOf(
+            15 to "كل ١٥ دقيقة",
+            30 to "كل ٣٠ دقيقة",
+            60 to "كل ٦٠ دقيقة"
+        )
+    }
+    val statusText = remember(enabled, intervalMinutes) {
+        if (!enabled) {
+            "متوقف • اللهم صلِّ على نبينا محمد"
+        } else {
+            options.firstOrNull { it.first == intervalMinutes }?.second ?: "كل ٦٠ دقيقة"
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp, horizontal = 6.dp)
+            .testTag("${testTagPrefix}_row"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Glass3DIconOrb(size = 42.dp, isHighlighted = enabled) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = if (enabled) Color(0xFF1A1204) else tokens.accentGold,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "تنبيه الصلاة على النبي",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontSize = 16.sp,
+                        lineHeight = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tokens.onBackground,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = tokens.onSurfaceVariant
+                    )
+                }
+            }
+            Switch(
+                checked = enabled,
+                onCheckedChange = onToggleEnabled,
+                modifier = Modifier.testTag("${testTagPrefix}_switch")
+            )
+        }
+
+        AnimatedVisibility(
+            visible = enabled,
+            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                options.forEach { (minutes, label) ->
+                    val selected = intervalMinutes == minutes
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectInterval(minutes) },
+                        label = {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("${testTagPrefix}_interval_$minutes")
+                    )
+                }
+            }
         }
     }
 }

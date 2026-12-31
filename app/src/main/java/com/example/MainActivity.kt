@@ -228,6 +228,7 @@ fun MiqatApp(appContainer: AppContainer) {
     val appUpdateState by settingsViewModel.appUpdateState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var focusUpdatesSectionToken by remember { mutableIntStateOf(0) }
+    var focusSalawatSectionToken by remember { mutableIntStateOf(0) }
     var showAdvancedPlayerSheet by remember { mutableStateOf(false) }
     var showDownloadsManagerSheet by remember { mutableStateOf(false) }
 
@@ -487,7 +488,11 @@ fun MiqatApp(appContainer: AppContainer) {
                             composable(AppRoutes.ADHKAR) {
                                 AdhkarScreen(
                                     viewModel = dhikrViewModel,
-                                    onShowMessage = showMessage
+                                    onShowMessage = showMessage,
+                                    onOpenSalawatSettings = {
+                                        focusSalawatSectionToken += 1
+                                        navigateTopLevel(AppRoutes.SETTINGS)
+                                    }
                                 )
                             }
 
@@ -535,7 +540,8 @@ fun MiqatApp(appContainer: AppContainer) {
                                             showMessage("تعذّر بدء التحديث عبر Google Play الآن")
                                         }
                                     },
-                                    focusUpdatesSectionToken = focusUpdatesSectionToken
+                                    focusUpdatesSectionToken = focusUpdatesSectionToken,
+                                    focusSalawatSectionToken = focusSalawatSectionToken
                                 )
                             }
                         }

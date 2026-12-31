@@ -27,6 +27,11 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val dhikrList = container.dhikrRepository.getAllDhikrOnce()
                 MiqatAlarmScheduler.scheduleAllPrayerAlarms(appContext, prefs)
                 MiqatAlarmScheduler.scheduleAllDhikrReminders(appContext, dhikrList)
+                SalawatReminderScheduler.sync(
+                    appContext,
+                    prefs.salawatReminderEnabled,
+                    prefs.salawatReminderIntervalMinutes
+                )
                 MiqatAlarmScheduler.scheduleDhikrWatchdogJob(appContext)
                 MiqatWidgetProvider.updateAllWidgets(appContext)
             } finally {

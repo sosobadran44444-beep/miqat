@@ -61,6 +61,8 @@ data class UserPreferencesState(
     val useDedicatedFajrAdhan: Boolean = true,
     val respectSilentMode: Boolean = false,
     val defaultPreAdhanMinutes: Int = 10,
+    val salawatReminderEnabled: Boolean = false,
+    val salawatReminderIntervalMinutes: Int = 60,
     val perPrayerConfigs: Map<PrayerType, PrayerAlertConfig> = defaultPerPrayerConfigs(),
     val quranFontSizeSp: Float = 24f,
     val isContinuousMushafMode: Boolean = true,
@@ -130,6 +132,8 @@ class UserPreferencesRepository(private val context: Context) {
         val USE_DEDICATED_FAJR_ADHAN = booleanPreferencesKey("use_dedicated_fajr_adhan")
         val RESPECT_SILENT_MODE = booleanPreferencesKey("respect_silent_mode")
         val DEFAULT_PRE_ADHAN_MINUTES = intPreferencesKey("default_pre_adhan_minutes")
+        val SALAWAT_REMINDER_ENABLED = booleanPreferencesKey("salawat_reminder_enabled")
+        val SALAWAT_REMINDER_INTERVAL_MINUTES = intPreferencesKey("salawat_reminder_interval_minutes")
         fun prayerConfigKey(type: PrayerType) = stringPreferencesKey("prayer_cfg_${type.name.lowercase()}")
 
         val QURAN_FONT_SIZE = floatPreferencesKey("quran_font_size")
@@ -245,6 +249,10 @@ class UserPreferencesRepository(private val context: Context) {
             useDedicatedFajrAdhan = prefs[Keys.USE_DEDICATED_FAJR_ADHAN] ?: true,
             respectSilentMode = prefs[Keys.RESPECT_SILENT_MODE] ?: false,
             defaultPreAdhanMinutes = prefs[Keys.DEFAULT_PRE_ADHAN_MINUTES] ?: 10,
+            salawatReminderEnabled = prefs[Keys.SALAWAT_REMINDER_ENABLED] ?: false,
+            salawatReminderIntervalMinutes = (prefs[Keys.SALAWAT_REMINDER_INTERVAL_MINUTES] ?: 60).let {
+                if (it in setOf(15, 30, 60)) it else 60
+            },
             perPrayerConfigs = prayerConfigs,
             quranFontSizeSp = prefs[Keys.QURAN_FONT_SIZE] ?: 24f,
             isContinuousMushafMode = prefs[Keys.CONTINUOUS_MUSHAF] ?: true,
@@ -389,6 +397,19 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setDefaultPreAdhanMinutes(minutes: Int) {
         context.dataStore.edit { prefs ->
             prefs[Keys.DEFAULT_PRE_ADHAN_MINUTES] = minutes.coerceIn(0, 60)
+        }
+    }
+
+    suspend fun setSalawatReminderEnabled(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SALAWAT_REMINDER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setSalawatReminderIntervalMinutes(minutes: Int) {
+        val safeMinutes = if (minutes in setOf(15, 30, 60)) minutes else 60
+        context.dataStore.edit { prefs ->
+            prefs[Keys.SALAWAT_REMINDER_INTERVAL_MINUTES] = safeMinutes
         }
     }
 

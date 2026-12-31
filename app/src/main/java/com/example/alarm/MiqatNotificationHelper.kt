@@ -32,6 +32,7 @@ object MiqatNotificationHelper {
     const val DHIKR_CHANNEL_ID = "miqat_dhikr_channel_v3"
     const val SALAWAT_VOICE_CHANNEL_ID = "miqat_salawat_voice_channel_v1"
     const val DHIKR_SILENT_VOICE_CHANNEL_ID = "miqat_dhikr_voice_silent_v1"
+    const val SALAWAT_REMINDER_CHANNEL_ID = "miqat_salawat_reminder_channel_v1"
     const val QURAN_AUDIO_CHANNEL_ID = "miqat_quran_audio_channel_v1"
 
     fun resolvePhoneAlarmUri(context: Context, fallbackRawRes: Int = R.raw.adhan_chime): Uri {
@@ -45,6 +46,7 @@ object MiqatNotificationHelper {
     const val ADHAN_NOTIFICATION_ID = 7001
     const val PRE_ADHAN_NOTIFICATION_BASE_ID = 7200
     const val DHIKR_NOTIFICATION_BASE_ID = 8000
+    const val SALAWAT_REMINDER_NOTIFICATION_ID = 8900
     const val QURAN_AUDIO_NOTIFICATION_ID = 9001
 
     fun ensureChannels(context: Context) {
@@ -155,6 +157,20 @@ object MiqatNotificationHelper {
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             manager.createNotificationChannel(silentVoiceChannel)
+        }
+
+        if (manager.getNotificationChannel(SALAWAT_REMINDER_CHANNEL_ID) == null) {
+            val salawatReminderChannel = NotificationChannel(
+                SALAWAT_REMINDER_CHANNEL_ID,
+                "تنبيه الصلاة على النبي",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "تذكير دوري بالصلاة على نبينا محمد ﷺ"
+                // TODO(sound): Attach approved audio file res/raw/salawat_reminder.mp3 here via setSound(uri, audioAttributes).
+                setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            manager.createNotificationChannel(salawatReminderChannel)
         }
 
         if (manager.getNotificationChannel(QURAN_AUDIO_CHANNEL_ID) == null) {
@@ -519,6 +535,36 @@ object MiqatNotificationHelper {
             overrideChannelId = channelId
         )
         postNotificationSafely(context, DHIKR_NOTIFICATION_BASE_ID + dhikrId, notification)
+    }
+
+    fun notifySalawatReminder(context: Context) {
+        ensureChannels(context)
+        if (!hasNotificationPermission(context)) return
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            context,
+            SALAWAT_REMINDER_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val message = "اللهم صلِّ على نبينا محمد"
+        val notification = NotificationCompat.Builder(context, SALAWAT_REMINDER_CHANNEL_ID)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(message)
+            .setContentText(message)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSound(null)
+            .setContentIntent(openPending)
+            .setAutoCancel(true)
+            .build()
+
+        postNotificationSafely(context, SALAWAT_REMINDER_NOTIFICATION_ID, notification)
     }
 
     private fun postNotificationSafely(

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.alarm.AdhanPlaybackService
 import com.example.alarm.MiqatNotificationHelper
+import com.example.alarm.SalawatReminderScheduler
 import com.example.audio.AdhanAudioManager
 import com.example.audio.AdhanLibraryState
 import com.example.data.preferences.UserPreferencesRepository
@@ -108,6 +109,25 @@ class SettingsViewModel(
     fun setDefaultPreAdhanMinutes(minutes: Int) {
         viewModelScope.launch {
             preferencesRepository.setDefaultPreAdhanMinutes(minutes)
+        }
+    }
+
+    fun setSalawatReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            val interval = preferencesRepository.getCurrentPreferences().salawatReminderIntervalMinutes
+            preferencesRepository.setSalawatReminderEnabled(enabled)
+            SalawatReminderScheduler.sync(appContext, enabled, interval)
+        }
+    }
+
+    fun setSalawatReminderIntervalMinutes(minutes: Int) {
+        viewModelScope.launch {
+            val safeMinutes = SalawatReminderScheduler.normalizeIntervalMinutes(minutes)
+            val enabled = preferencesRepository.getCurrentPreferences().salawatReminderEnabled
+            preferencesRepository.setSalawatReminderIntervalMinutes(safeMinutes)
+            if (enabled) {
+                SalawatReminderScheduler.schedule(appContext, safeMinutes)
+            }
         }
     }
 

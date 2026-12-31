@@ -168,6 +168,7 @@ fun formatDhikrScheduleSummary(item: DhikrReminderEntity): String {
 fun AdhkarScreen(
     viewModel: DhikrViewModel,
     onShowMessage: (String) -> Unit,
+    onOpenSalawatSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -262,6 +263,77 @@ fun AdhkarScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
+            }
+
+            item(key = "salawat_reminder_quick_card") {
+                val tokens = LocalMiqatTokens.current
+                val intervalLabel = when (uiState.salawatReminderIntervalMinutes) {
+                    15 -> "كل ١٥ دقيقة"
+                    30 -> "كل ٣٠ دقيقة"
+                    else -> "كل ٦٠ دقيقة"
+                }
+                Glass3DCard(
+                    shape = RoundedCornerShape(18.dp),
+                    isHighlighted = uiState.salawatReminderEnabled,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("adhkar_salawat_reminder_card")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClick = onOpenSalawatSettings)
+                                .padding(vertical = 2.dp)
+                                .testTag("adhkar_salawat_reminder_text")
+                        ) {
+                            Glass3DIconOrb(size = 38.dp, isHighlighted = uiState.salawatReminderEnabled) {
+                                Icon(
+                                    imageVector = Icons.Rounded.NotificationsActive,
+                                    contentDescription = "تنبيه الصلاة على النبي",
+                                    tint = if (uiState.salawatReminderEnabled) Color(0xFF1A1204) else tokens.accentGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "اللهم صلِّ على نبينا محمد",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (uiState.salawatReminderEnabled || !tokens.isLight) Color.White else tokens.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (uiState.salawatReminderEnabled) intervalLabel else "متوقف",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (uiState.salawatReminderEnabled) tokens.accentGold else tokens.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = uiState.salawatReminderEnabled,
+                            onCheckedChange = viewModel::setSalawatReminderEnabled,
+                            modifier = Modifier.testTag("adhkar_salawat_reminder_switch")
+                        )
+                    }
+                }
             }
 
             item {

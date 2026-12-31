@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.alarm.DhikrVoiceService
 import com.example.alarm.MiqatAlarmScheduler
 import com.example.alarm.MiqatNotificationHelper
+import com.example.alarm.SalawatReminderScheduler
 import com.example.data.local.DhikrReminderEntity
 import com.example.data.local.HadithCategory
 import com.example.data.local.HadithData
@@ -57,6 +58,8 @@ data class DhikrUiState(
     val selectedVoiceProfile: DhikrVoiceProfile = DhikrVoiceProfile.SALAWAT_PRIMARY_RECORDING,
     val isSpeakingVoice: Boolean = false,
     val activeVoiceTitle: String? = null,
+    val salawatReminderEnabled: Boolean = false,
+    val salawatReminderIntervalMinutes: Int = SalawatReminderScheduler.DEFAULT_INTERVAL_MINUTES,
     val filteredHadiths: List<HadithItem> = HadithData.allHadiths,
     val totalHadithCount: Int = HadithData.allHadiths.size,
     val selectedHadithCategory: HadithCategory = HadithCategory.ALL,
@@ -134,9 +137,15 @@ class DhikrViewModel(
     private val voiceState = combine(
         DhikrVoiceService.isSpeaking,
         DhikrVoiceService.activeTitle,
-        preferencesRepository.preferencesFlow.map { it.dhikrVoiceProfile }
-    ) { speaking, title, voiceProfile ->
-        Triple(speaking, title, voiceProfile)
+        preferencesRepository.preferencesFlow
+    ) { speaking, title, prefs ->
+        VoiceAndSalawatSlice(
+            isSpeaking = speaking,
+            activeTitle = title,
+            voiceProfile = prefs.dhikrVoiceProfile,
+            salawatEnabled = prefs.salawatReminderEnabled,
+            salawatIntervalMinutes = prefs.salawatReminderIntervalMinutes
+        )
     }
 
     private val dhikrControlState = combine(
@@ -144,8 +153,8 @@ class DhikrViewModel(
         autoRotateOnTap,
         speakOnTap,
         voiceState
-    ) { selectedId, autoRotate, speakTap, voiceTriple ->
-        Quadruple(selectedId, autoRotate, speakTap, voiceTriple)
+    ) { selectedId, autoRotate, speakTap, slice ->
+        Quadruple(selectedId, autoRotate, speakTap, slice)
     }
 
     val uiState: StateFlow<DhikrUiState> = combine(
@@ -154,7 +163,7 @@ class DhikrViewModel(
         hadithUiSlice,
         prophetUiSlice
     ) { items, controls, hadithSlice, prophetSlice ->
-        val (selectedId, autoRotate, speakTap, voiceTriple) = controls
+        val (selectedId, autoRotate, speakTap, voiceSlice) = controls
         val activeIndexRaw = items.indexOfFirst { it.id == selectedId }.let { idx ->
             if (idx >= 0) idx else 0
         }
@@ -200,9 +209,11 @@ class DhikrViewModel(
             totalTasbihCount = items.sumOf { it.tasbihCount },
             autoRotateOnTap = autoRotate,
             speakOnTap = speakTap,
-            selectedVoiceProfile = voiceTriple.third,
-            isSpeakingVoice = voiceTriple.first,
-            activeVoiceTitle = voiceTriple.second,
+            selectedVoiceProfile = voiceSlice.voiceProfile,
+            isSpeakingVoice = voiceSlice.isSpeaking,
+            activeVoiceTitle = voiceSlice.activeTitle,
+            salawatReminderEnabled = voiceSlice.salawatEnabled,
+            salawatReminderIntervalMinutes = voiceSlice.salawatIntervalMinutes,
             filteredHadiths = filteredHadiths,
             totalHadithCount = HadithData.allHadiths.size,
             selectedHadithCategory = hadithSlice.selectedCategory,
@@ -303,6 +314,25 @@ class DhikrViewModel(
     fun selectDhikrVoiceProfile(profile: DhikrVoiceProfile) {
         viewModelScope.launch {
             preferencesRepository.setDhikrVoiceProfile(profile)
+        }
+    }
+
+    fun setSalawatReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            val interval = preferencesRepository.getCurrentPreferences().salawatReminderIntervalMinutes
+            preferencesRepository.setSalawatReminderEnabled(enabled)
+            SalawatReminderScheduler.sync(appContext, enabled, interval)
+        }
+    }
+
+    fun setSalawatReminderIntervalMinutes(minutes: Int) {
+        viewModelScope.launch {
+            val safeMinutes = SalawatReminderScheduler.normalizeIntervalMinutes(minutes)
+            val enabled = preferencesRepository.getCurrentPreferences().salawatReminderEnabled
+            preferencesRepository.setSalawatReminderIntervalMinutes(safeMinutes)
+            if (enabled) {
+                SalawatReminderScheduler.schedule(appContext, safeMinutes)
+            }
         }
     }
 
@@ -502,6 +532,14 @@ class DhikrViewModel(
             )
         }
     }
+
+    private data class VoiceAndSalawatSlice(
+        val isSpeaking: Boolean,
+        val activeTitle: String?,
+        val voiceProfile: DhikrVoiceProfile,
+        val salawatEnabled: Boolean,
+        val salawatIntervalMinutes: Int
+    )
 
     private data class Quadruple<A, B, C, D>(
         val first: A,
