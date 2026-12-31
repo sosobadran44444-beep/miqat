@@ -92,6 +92,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.ui.components.GlassSweepOverlay
+import com.example.ui.components.glassEnter
+import com.example.ui.components.glassExit
+import com.example.ui.components.glassPopEnter
+import com.example.ui.components.glassPopExit
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.alarm.MiqatNotificationHelper
@@ -448,69 +453,50 @@ fun MiqatApp(appContainer: AppContainer) {
                             topDestinations.map { it.route }.toSet()
                         }
 
+                        var glassSweepTrigger by remember { mutableIntStateOf(0) }
+                        LaunchedEffect(currentRoute) {
+                            if (currentRoute != null) glassSweepTrigger++
+                        }
+
                         Box(modifier = Modifier.weight(1f)) {
                             NavHost(
                                 navController = navController,
                                 startDestination = AppRoutes.PRAYER_TIMES,
                                 enterTransition = {
-                                    val fromRoute = initialState.destination.route
-                                    val toRoute = targetState.destination.route
-                                    when {
-                                        reduceMotion -> EnterTransition.None
-                                        toRoute?.startsWith("mushaf_pdf_reader") == true ->
-                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f)
-                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
-                                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                                                slideInVertically(tween(180, easing = FastOutSlowInEasing)) { 20 }
-                                        else ->
-                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { endDirection * (it / 5) }
-                                    }
+                                    glassEnter(
+                                        reduceMotion = reduceMotion,
+                                        endDirection = endDirection,
+                                        fromRoute = initialState.destination.route,
+                                        toRoute = targetState.destination.route,
+                                        topLevelRoutes = topLevelRouteSet
+                                    )
                                 },
                                 exitTransition = {
-                                    val fromRoute = initialState.destination.route
-                                    val toRoute = targetState.destination.route
-                                    when {
-                                        reduceMotion -> ExitTransition.None
-                                        toRoute?.startsWith("mushaf_pdf_reader") == true ->
-                                            fadeOut(tween(180, easing = FastOutSlowInEasing))
-                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
-                                            fadeOut(tween(150, easing = FastOutSlowInEasing))
-                                        else ->
-                                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                                slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -endDirection * (it / 8) }
-                                    }
+                                    glassExit(
+                                        reduceMotion = reduceMotion,
+                                        endDirection = endDirection,
+                                        fromRoute = initialState.destination.route,
+                                        toRoute = targetState.destination.route,
+                                        topLevelRoutes = topLevelRouteSet
+                                    )
                                 },
                                 popEnterTransition = {
-                                    val fromRoute = initialState.destination.route
-                                    val toRoute = targetState.destination.route
-                                    when {
-                                        reduceMotion -> EnterTransition.None
-                                        fromRoute?.startsWith("mushaf_pdf_reader") == true ->
-                                            fadeIn(tween(180, easing = FastOutSlowInEasing))
-                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
-                                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                                                slideInVertically(tween(180, easing = FastOutSlowInEasing)) { 20 }
-                                        else ->
-                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { -endDirection * (it / 8) }
-                                    }
+                                    glassPopEnter(
+                                        reduceMotion = reduceMotion,
+                                        endDirection = endDirection,
+                                        fromRoute = initialState.destination.route,
+                                        toRoute = targetState.destination.route,
+                                        topLevelRoutes = topLevelRouteSet
+                                    )
                                 },
                                 popExitTransition = {
-                                    val fromRoute = initialState.destination.route
-                                    val toRoute = targetState.destination.route
-                                    when {
-                                        reduceMotion -> ExitTransition.None
-                                        fromRoute?.startsWith("mushaf_pdf_reader") == true ->
-                                            fadeOut(tween(200, easing = FastOutSlowInEasing)) +
-                                                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f)
-                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
-                                            fadeOut(tween(150, easing = FastOutSlowInEasing))
-                                        else ->
-                                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                                slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { endDirection * (it / 5) }
-                                    }
+                                    glassPopExit(
+                                        reduceMotion = reduceMotion,
+                                        endDirection = endDirection,
+                                        fromRoute = initialState.destination.route,
+                                        toRoute = targetState.destination.route,
+                                        topLevelRoutes = topLevelRouteSet
+                                    )
                                 }
                             ) {
                             composable(AppRoutes.PRAYER_TIMES) {
@@ -606,6 +592,12 @@ fun MiqatApp(appContainer: AppContainer) {
                                 )
                             }
                         }
+                            GlassSweepOverlay(
+                                trigger = glassSweepTrigger,
+                                reduceMotion = reduceMotion,
+                                isRtl = isRtl,
+                                modifier = Modifier.matchParentSize()
+                            )
                     }
                     }
                 }

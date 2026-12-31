@@ -1,5 +1,21 @@
 package com.example.ui.components
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
@@ -113,5 +129,155 @@ fun FadeDialogContent(
         }
     ) {
         content()
+    }
+}
+
+// ---- glass pane navigation motion ----
+private const val ENTER_MS = 280
+private const val EXIT_MS = 220
+private const val SWEEP_MS = 380
+private const val READER_ROUTE_PREFIX = "mushaf_pdf_reader"
+
+private fun isReader(route: String?): Boolean = route?.startsWith(READER_ROUTE_PREFIX) == true
+
+fun glassEnter(
+    reduceMotion: Boolean,
+    endDirection: Int,
+    fromRoute: String?,
+    toRoute: String?,
+    topLevelRoutes: Set<String>
+): EnterTransition = when {
+    reduceMotion -> EnterTransition.None
+    isReader(toRoute) ->
+        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.94f)
+    fromRoute in topLevelRoutes && toRoute in topLevelRoutes ->
+        fadeIn(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.96f) +
+            slideInVertically(tween(ENTER_MS, easing = FastOutSlowInEasing)) { 18 }
+    else ->
+        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.95f) +
+            slideInHorizontally(tween(ENTER_MS, easing = FastOutSlowInEasing)) { endDirection * (it / 7) }
+}
+
+fun glassExit(
+    reduceMotion: Boolean,
+    endDirection: Int,
+    fromRoute: String?,
+    toRoute: String?,
+    topLevelRoutes: Set<String>
+): ExitTransition = when {
+    reduceMotion -> ExitTransition.None
+    isReader(toRoute) ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 1.02f)
+    fromRoute in topLevelRoutes && toRoute in topLevelRoutes ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 1.02f)
+    else ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 1.03f) +
+            slideOutHorizontally(tween(EXIT_MS, easing = FastOutSlowInEasing)) { -endDirection * (it / 12) }
+}
+
+fun glassPopEnter(
+    reduceMotion: Boolean,
+    endDirection: Int,
+    fromRoute: String?,
+    toRoute: String?,
+    topLevelRoutes: Set<String>
+): EnterTransition = when {
+    reduceMotion -> EnterTransition.None
+    isReader(fromRoute) ->
+        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.97f)
+    fromRoute in topLevelRoutes && toRoute in topLevelRoutes ->
+        fadeIn(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.96f) +
+            slideInVertically(tween(ENTER_MS, easing = FastOutSlowInEasing)) { 18 }
+    else ->
+        fadeIn(tween(ENTER_MS, easing = FastOutSlowInEasing)) +
+            scaleIn(tween(ENTER_MS, easing = FastOutSlowInEasing), initialScale = 0.95f) +
+            slideInHorizontally(tween(ENTER_MS, easing = FastOutSlowInEasing)) { -endDirection * (it / 9) }
+}
+
+fun glassPopExit(
+    reduceMotion: Boolean,
+    endDirection: Int,
+    fromRoute: String?,
+    toRoute: String?,
+    topLevelRoutes: Set<String>
+): ExitTransition = when {
+    reduceMotion -> ExitTransition.None
+    isReader(fromRoute) ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 0.94f)
+    fromRoute in topLevelRoutes && toRoute in topLevelRoutes ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 1.02f)
+    else ->
+        fadeOut(tween(EXIT_MS, easing = FastOutSlowInEasing)) +
+            scaleOut(tween(EXIT_MS, easing = FastOutSlowInEasing), targetScale = 1.03f) +
+            slideOutHorizontally(tween(EXIT_MS, easing = FastOutSlowInEasing)) { endDirection * (it / 10) }
+}
+
+@Composable
+fun GlassSweepOverlay(
+    trigger: Int,
+    reduceMotion: Boolean,
+    isRtl: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (reduceMotion) return
+
+    val progress = remember { Animatable(0f) }
+
+    LaunchedEffect(trigger) {
+        if (trigger <= 0) return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(1f, tween(SWEEP_MS, easing = LinearOutSlowInEasing))
+        progress.snapTo(0f)
+    }
+
+    if (progress.value <= 0f) return
+
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val p = progress.value
+        val band = w * 0.95f
+        val travel = (w + band) * p
+        val left = if (isRtl) w - travel else travel - band
+
+        drawRect(color = Color(0x0DFFFFFF))
+
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color(0x14FFFFFF),
+                    Color(0x2BFFFFFF),
+                    Color(0x14FFFFFF),
+                    Color.Transparent
+                ),
+                start = Offset(left, 0f),
+                end = Offset(left + band, 0f)
+            )
+        )
+
+        val edge = if (isRtl) left else left + band
+        drawLine(
+            color = Color(0x33F4DCA4),
+            start = Offset(edge, 0f),
+            end = Offset(edge, h),
+            strokeWidth = 2.dp.toPx()
+        )
+        drawLine(
+            color = Color(0x1FFFFFFF),
+            start = Offset(if (isRtl) edge - 3.dp.toPx() else edge + 3.dp.toPx(), 0f),
+            end = Offset(if (isRtl) edge - 3.dp.toPx() else edge + 3.dp.toPx(), h),
+            strokeWidth = 1.dp.toPx()
+        )
     }
 }
