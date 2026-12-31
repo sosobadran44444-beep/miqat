@@ -69,6 +69,7 @@ data class UserPreferencesState(
     val lastReadSurahNumber: Int = 1,
     val lastReadAyahNumber: Int = 1,
     val lastPdfMushafPage: Int = 1,
+    val mushafPageZoom: Float = 1.35f,
     val quranReciter: QuranReciter = QuranReciter.ALAFASY,
     val appThemePalette: AppThemePalette = AppThemePalette.MASJID_EMERALD,
     val appAccentColor: AccentColorOption = AccentColorOption.PALETTE_DEFAULT,
@@ -138,6 +139,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_SURAH = intPreferencesKey("last_surah")
         val LAST_AYAH = intPreferencesKey("last_ayah")
         val LAST_PDF_MUSHAF_PAGE = intPreferencesKey("last_pdf_mushaf_page")
+        val MUSHAF_PAGE_ZOOM = floatPreferencesKey("mushaf_page_zoom")
         val QURAN_RECITER = stringPreferencesKey("quran_reciter")
 
         val APP_THEME_PALETTE = stringPreferencesKey("app_theme_palette")
@@ -252,6 +254,7 @@ class UserPreferencesRepository(private val context: Context) {
             lastReadSurahNumber = prefs[Keys.LAST_SURAH] ?: 1,
             lastReadAyahNumber = prefs[Keys.LAST_AYAH] ?: 1,
             lastPdfMushafPage = (prefs[Keys.LAST_PDF_MUSHAF_PAGE] ?: 1).coerceIn(1, 569),
+            mushafPageZoom = (prefs[Keys.MUSHAF_PAGE_ZOOM] ?: 1.35f).coerceIn(1f, 2.6f),
             quranReciter = QuranReciter.fromName(prefs[Keys.QURAN_RECITER]),
             appThemePalette = prefs[Keys.APP_THEME_PALETTE]?.let { AppThemePalette.fromName(it) }
                 ?: AppThemePalette.MASJID_EMERALD,
@@ -418,6 +421,12 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun saveLastPdfMushafPage(page: Int) {
         context.dataStore.edit { prefs ->
             prefs[Keys.LAST_PDF_MUSHAF_PAGE] = page.coerceIn(1, 569)
+        }
+    }
+
+    suspend fun setMushafPageZoom(zoom: Float) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.MUSHAF_PAGE_ZOOM] = zoom.coerceIn(1f, 2.6f)
         }
     }
 

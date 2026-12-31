@@ -170,6 +170,14 @@ private enum class PdfPaperMode(val arabicLabel: String) {
 private fun verticalElongationForPage(pageNumber: Int): Float =
     if (pageNumber <= 2) 1.68f else 2.24f
 
+private fun nextMushafZoomStep(current: Float): Float = when {
+    current < 1.25f -> 1.35f
+    current < 1.55f -> 1.7f
+    current < 1.95f -> 2.1f
+    current < 2.40f -> 2.6f
+    else -> 1f
+}
+
 private class MushafPdfEngine {
     private val renderMutex = Mutex()
     private val bitmapCache = LruCache<Long, Bitmap>(10)
@@ -353,7 +361,7 @@ fun MushafPdfReaderScreen(
     var isFullScreen by remember { mutableStateOf(true) }
     var paperMode by remember { mutableStateOf(PdfPaperMode.CRISP_WHITE) }
     var enhanceVerseClarity by remember { mutableStateOf(true) }
-    var zoomScale by remember { mutableFloatStateOf(1.22f) }
+    var zoomScale by remember { mutableFloatStateOf(1.35f) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var autoScrollSpeed by remember { mutableFloatStateOf(1.6f) }
     var showSurahIndexSheet by remember { mutableStateOf(false) }
@@ -451,6 +459,7 @@ fun MushafPdfReaderScreen(
         runCatching {
             val savedPrefs = preferencesRepository.getCurrentPreferences()
             readingMode = savedPrefs.mushafReadingMode
+            zoomScale = savedPrefs.mushafPageZoom.coerceIn(1f, 2.6f)
             if (readingMode == MushafReadingMode.VERTICAL_FEED) {
                 lazyListState.scrollToItem(startItemIndex)
             }
@@ -840,12 +849,11 @@ fun MushafPdfReaderScreen(
                 }
 
                 else -> {
-                    val toggleZoomOnDoubleTap = {
-                        zoomScale = when {
-                            zoomScale < 1.12f -> 1.22f
-                            zoomScale < 1.38f -> 1.48f
-                            zoomScale < 1.70f -> 1.82f
-                            else -> 1f
+                    val toggleZoomOnDoubleTap: () -> Unit = {
+                        val nextZoom = nextMushafZoomStep(zoomScale)
+                        zoomScale = nextZoom
+                        scope.launch {
+                            preferencesRepository.setMushafPageZoom(nextZoom)
                         }
                     }
                     AnimatedContent(
@@ -1133,28 +1141,6 @@ fun MushafPdfReaderScreen(
                                 }
                                 IconButton(
                                     onClick = {
-                                        zoomScale = when {
-                                            zoomScale < 1.12f -> 1.22f
-                                            zoomScale < 1.38f -> 1.48f
-                                            zoomScale < 1.70f -> 1.82f
-                                            else -> 1f
-                                        }
-                                        val pct = (zoomScale * 100).roundToInt().toArabicIndic()
-                                        onShowMessage("تكبير خط المصحف: $pct٪")
-                                    },
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .testTag("pdf_zoom_button")
-                                ) {
-                                    Icon(
-                                        imageVector = if (zoomScale > 1.70f) Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
-                                        contentDescription = "تكبير وتصغير الخط",
-                                        tint = if (zoomScale > 1.05f) tokens.accentGold else Color.White,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
                                         enhanceVerseClarity = !enhanceVerseClarity
                                         onShowMessage(
                                             if (enhanceVerseClarity) "تم تفعيل وضع وضوح الآيات وتغميق الخط" else "تم تفعيل العرض الطبيعي للورق"
@@ -1205,6 +1191,72 @@ fun MushafPdfReaderScreen(
                                     )
                                 }
                             }
+                        }
+
+                        // Compact zoom button + font-size slider row
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    val nextZoom = nextMushafZoomStep(zoomScale)
+                                    zoomScale = nextZoom
+                                    scope.launch {
+                                        preferencesRepository.setMushafPageZoom(nextZoom)
+                                    }
+                                    val pct = (nextZoom * 100).roundToInt().toArabicIndic()
+                                    onShowMessage("تكبير خط المصحف: $pct٪")
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("pdf_zoom_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (zoomScale >= 2.55f) Icons.Rounded.ZoomOut else Icons.Rounded.ZoomIn,
+                                    contentDescription = "تكبير وتصغير الخط",
+                                    tint = if (zoomScale > 1.05f) tokens.accentGold else Color.White,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+                            Text(
+                                text = "حجم الخط",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                            Slider(
+                                value = zoomScale.coerceIn(1f, 2.6f),
+                                onValueChange = { zoomScale = it },
+                                onValueChangeFinished = {
+                                    val clamped = zoomScale.coerceIn(1f, 2.6f)
+                                    zoomScale = clamped
+                                    scope.launch {
+                                        preferencesRepository.setMushafPageZoom(clamped)
+                                    }
+                                },
+                                valueRange = 1f..2.6f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = tokens.accentGold,
+                                    activeTrackColor = tokens.accentGold,
+                                    inactiveTrackColor = Color.White.copy(alpha = 0.24f)
+                                ),
+                                modifier = Modifier
+                                    .width(120.dp)
+                                    .height(24.dp)
+                                    .testTag("pdf_zoom_slider")
+                            )
+                            Text(
+                                text = "${(zoomScale * 100).roundToInt().toArabicIndic()}٪",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = tokens.accentGold,
+                                maxLines = 1
+                            )
                         }
 
                         // Compact Top-Bar Reading Mode Segmented Switcher (تقليب | متصل | الآيات الطويلة)

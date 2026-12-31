@@ -124,9 +124,9 @@ private enum class SettingsCategoryTab(
     val icon: ImageVector
 ) {
     OVERVIEW("الأقسام", Icons.Rounded.Dashboard),
-    THEMES("المظهر والساعة", Icons.Rounded.Palette),
-    ADHAN("الأذان والتنبيهات", Icons.Rounded.NotificationsActive),
     LOCATION("الموقع والمواقيت", Icons.Rounded.Public),
+    ADHAN("الأذان والتنبيهات", Icons.Rounded.NotificationsActive),
+    THEMES("المظهر والساعة", Icons.Rounded.Palette),
     QURAN_WIDGET("المصحف والودجت", Icons.AutoMirrored.Rounded.MenuBook),
     UPDATES("التحديثات", Icons.Rounded.SystemUpdate),
     ALL("عرض الكل", Icons.Rounded.GridView)
@@ -247,7 +247,7 @@ fun SettingsScreen(
                             text = "${prefs.cityName} • ${prefs.appThemePalette.arabicName} • v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -367,7 +367,7 @@ fun SettingsScreen(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 114.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 140.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (tab == SettingsCategoryTab.OVERVIEW) {
@@ -826,7 +826,7 @@ fun SettingsScreen(
                         item(key = "quran_settings_section") {
                             SettingsAccordionCard(
                                 title = "إعدادات المصحف والقراءة",
-                                summary = "خط ${prefs.quranFontSizeSp.roundToInt().toArabicIndic()} • ${prefs.mushafReadingMode.arabicName}",
+                                summary = "خط ${prefs.quranFontSizeSp.roundToInt().toArabicIndic()} • صفحة ${(prefs.mushafPageZoom * 100).roundToInt().toArabicIndic()}٪ • ${prefs.mushafReadingMode.arabicName}",
                                 icon = Icons.AutoMirrored.Rounded.MenuBook,
                                 initiallyExpanded = true,
                                 testTag = "accordion_quran_settings"
@@ -849,6 +849,33 @@ fun SettingsScreen(
                                     fontSize = prefs.quranFontSizeSp.sp,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(vertical = 6.dp)
+                                )
+
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Spacer(modifier = Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "حجم خط صفحة المصحف",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "${(prefs.mushafPageZoom * 100).roundToInt().toArabicIndic()}٪",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.accentGold
+                                    )
+                                }
+                                Slider(
+                                    value = prefs.mushafPageZoom.coerceIn(1f, 2.6f),
+                                    onValueChange = viewModel::setMushafPageZoom,
+                                    valueRange = 1f..2.6f,
+                                    modifier = Modifier.testTag("settings_mushaf_page_zoom_slider")
                                 )
 
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -944,7 +971,85 @@ private fun SettingsOrganizedOverviewHub(
     val tokens = LocalMiqatTokens.current
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingsSectionCard(title = "١. المظهر والساعة والشاشة الرئيسية") {
+        SettingsSectionCard(title = "١. الصلاة والمواقيت والموقع") {
+            SettingsDirectoryRow(
+                icon = Icons.Rounded.LocationCity,
+                title = "المدينة والموقع الجغرافي",
+                subtitle = "${prefs.cityName}، ${prefs.countryName}",
+                onClick = onOpenCityPicker,
+                testTag = "overview_row_city"
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            SettingsDirectoryRow(
+                icon = Icons.Rounded.Calculate,
+                title = "طريقة الحساب وتعديل الدقائق",
+                subtitle = "${prefs.calculationMethod.arabicName} • ${prefs.asrMethod.arabicName}",
+                onClick = onOpenCalibration,
+                testTag = "overview_row_calculation"
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Glass3DIconOrb(size = 42.dp) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudOff,
+                            contentDescription = null,
+                            tint = tokens.accentGold,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = "العمل بدون إنترنت",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tokens.onBackground
+                        )
+                        Text(
+                            text = if (prefs.offlineOnlyMode) "مفعّل (محلي فقط)" else "متصل لتحديث المواقيت والطقس",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            color = tokens.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = prefs.offlineOnlyMode,
+                    onCheckedChange = onToggleOfflineMode,
+                    modifier = Modifier.testTag("settings_offline_switch")
+                )
+            }
+        }
+
+        SettingsSectionCard(title = "٢. الأذان والتنبيهات") {
+            SettingsDirectoryRow(
+                icon = Icons.Rounded.NotificationsActive,
+                title = "صوت الأذان والتنبيه المبكر",
+                subtitle = "${prefs.selectedAdhanVoice.arabicName} • قبل الأذان بـ ${prefs.defaultPreAdhanMinutes.toArabicIndic()} د",
+                onClick = { onOpenTab(SettingsCategoryTab.ADHAN) },
+                testTag = "overview_row_adhan"
+            )
+        }
+
+        SettingsSectionCard(title = "٣. المظهر والساعة والشاشة الرئيسية") {
             SettingsDirectoryRow(
                 icon = Icons.Rounded.AccessTime,
                 title = "استايلات وخطوط الساعة",
@@ -970,78 +1075,11 @@ private fun SettingsOrganizedOverviewHub(
             )
         }
 
-        SettingsSectionCard(title = "٢. الصلاة والأذان والموقع") {
-            SettingsDirectoryRow(
-                icon = Icons.Rounded.NotificationsActive,
-                title = "صوت الأذان والتنبيه المبكر",
-                subtitle = "${prefs.selectedAdhanVoice.arabicName} • قبل الأذان بـ ${prefs.defaultPreAdhanMinutes.toArabicIndic()} د",
-                onClick = { onOpenTab(SettingsCategoryTab.ADHAN) },
-                testTag = "overview_row_adhan"
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            SettingsDirectoryRow(
-                icon = Icons.Rounded.LocationCity,
-                title = "المدينة والموقع الجغرافي",
-                subtitle = "${prefs.cityName}، ${prefs.countryName}",
-                onClick = onOpenCityPicker,
-                testTag = "overview_row_city"
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            SettingsDirectoryRow(
-                icon = Icons.Rounded.Calculate,
-                title = "طريقة الحساب وتعديل الدقائق",
-                subtitle = "${prefs.calculationMethod.arabicName} • ${prefs.asrMethod.arabicName}",
-                onClick = onOpenCalibration,
-                testTag = "overview_row_calculation"
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Glass3DIconOrb(size = 38.dp) {
-                        Icon(
-                            imageVector = Icons.Rounded.CloudOff,
-                            contentDescription = null,
-                            tint = tokens.accentGold,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "العمل بدون إنترنت",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = tokens.onBackground
-                        )
-                        Text(
-                            text = if (prefs.offlineOnlyMode) "مفعّل (محلي فقط)" else "متصل لتحديث المواقيت والطقس",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.onSurfaceVariant
-                        )
-                    }
-                }
-                Switch(
-                    checked = prefs.offlineOnlyMode,
-                    onCheckedChange = onToggleOfflineMode,
-                    modifier = Modifier.testTag("settings_offline_switch")
-                )
-            }
-        }
-
-        SettingsSectionCard(title = "٣. المصحف والودجت") {
+        SettingsSectionCard(title = "٤. المصحف والقراءة والودجت") {
             SettingsDirectoryRow(
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
                 title = "إعدادات المصحف والقراءة",
-                subtitle = "حجم الخط ${prefs.quranFontSizeSp.roundToInt().toArabicIndic()} • ${prefs.mushafReadingMode.arabicName}",
+                subtitle = "حجم الخط ${prefs.quranFontSizeSp.roundToInt().toArabicIndic()} • خط الصفحة ${(prefs.mushafPageZoom * 100).roundToInt().toArabicIndic()}٪ • ${prefs.mushafReadingMode.arabicName}",
                 onClick = { onOpenTab(SettingsCategoryTab.QURAN_WIDGET) },
                 testTag = "overview_row_quran"
             )
@@ -1055,7 +1093,7 @@ private fun SettingsOrganizedOverviewHub(
             )
         }
 
-        SettingsSectionCard(title = "٤. التحديثات والإصدار") {
+        SettingsSectionCard(title = "٥. التحديثات والإصدار") {
             SettingsDirectoryRow(
                 icon = Icons.Rounded.SystemUpdate,
                 title = "البحث عن تحديثات التطبيق",
@@ -1082,7 +1120,7 @@ private fun SettingsDirectoryRow(
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp)
+            .padding(vertical = 13.dp, horizontal = 6.dp)
             .testTag(testTag),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1092,28 +1130,35 @@ private fun SettingsDirectoryRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f)
         ) {
-            Glass3DIconOrb(size = 38.dp) {
+            Glass3DIconOrb(size = 42.dp) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = tokens.accentGold,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.Bold,
                     color = tokens.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.sp,
                     color = tokens.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -1122,7 +1167,7 @@ private fun SettingsDirectoryRow(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
             contentDescription = title,
             tint = tokens.accentGold,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(24.dp)
         )
     }
 }
@@ -1171,18 +1216,24 @@ private fun SettingsAccordionCard(
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.titleMedium,
+                            fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = tokens.accentGold
                         )
                         Text(
                             text = summary,
                             style = MaterialTheme.typography.bodySmall,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
                             color = tokens.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -1359,7 +1410,7 @@ private fun ThemesStudioPresetsContent(
                                 text = preset.subtitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (preset.palette.isLight) Color(0xFF565468) else Color.White.copy(alpha = 0.78f),
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -1687,10 +1738,11 @@ private fun SettingsSectionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = tokens.accentGold
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             content()
         }
     }

@@ -184,6 +184,12 @@ class SettingsViewModel(
         }
     }
 
+    fun setMushafPageZoom(zoom: Float) {
+        viewModelScope.launch {
+            preferencesRepository.setMushafPageZoom(zoom)
+        }
+    }
+
     fun setMushafSurfaceTheme(theme: MushafSurfaceTheme) {
         viewModelScope.launch {
             preferencesRepository.setMushafSurfaceTheme(theme)
