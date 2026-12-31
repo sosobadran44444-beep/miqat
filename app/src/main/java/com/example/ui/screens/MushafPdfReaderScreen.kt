@@ -363,7 +363,7 @@ fun MushafPdfReaderScreen(
     var isFullScreen by remember { mutableStateOf(true) }
     var paperMode by remember { mutableStateOf(PdfPaperMode.CRISP_WHITE) }
     var enhanceVerseClarity by remember { mutableStateOf(true) }
-    var zoomScale by remember { mutableFloatStateOf(1.35f) }
+    var zoomScale by remember { mutableFloatStateOf(1.30f) }
     var isAutoScrolling by remember { mutableStateOf(false) }
     var autoScrollSpeed by remember { mutableFloatStateOf(1.6f) }
     var showSurahIndexSheet by remember { mutableStateOf(false) }
@@ -460,6 +460,7 @@ fun MushafPdfReaderScreen(
 
     LaunchedEffect(Unit) {
         runCatching {
+            preferencesRepository.resetMushafZoomV1IfNeeded()
             val savedPrefs = preferencesRepository.getCurrentPreferences()
             readingMode = savedPrefs.mushafReadingMode
             zoomScale = savedPrefs.mushafPageZoom.coerceIn(1f, 2.6f)

@@ -175,6 +175,7 @@ fun MiqatApp(appContainer: AppContainer) {
 
     LaunchedEffect(Unit) {
         MiqatNotificationHelper.ensureChannels(context)
+        appContainer.preferencesRepository.resetMushafZoomV1IfNeeded()
         launch(kotlinx.coroutines.Dispatchers.IO) {
             appContainer.quranRepository.preloadAllSurahsOffline()
         }
