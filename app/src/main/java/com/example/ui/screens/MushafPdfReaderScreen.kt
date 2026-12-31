@@ -115,6 +115,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -182,7 +183,7 @@ private fun nextMushafZoomStep(current: Float): Float = when {
 
 private class MushafPdfEngine {
     private val renderMutex = Mutex()
-    private val bitmapCache = LruCache<Long, Bitmap>(10)
+    private val bitmapCache = LruCache<Long, Bitmap>(3)
     private var fileDescriptor: ParcelFileDescriptor? = null
     private var pdfRenderer: PdfRenderer? = null
     var totalPages: Int = MushafPdfCatalog.TOTAL_PAGES
@@ -224,7 +225,7 @@ private class MushafPdfEngine {
         pageNumber: Int,
         targetWidthPx: Int
     ): Bitmap? {
-        val renderW = targetWidthPx.coerceIn(1400, 2800)
+        val renderW = targetWidthPx.coerceIn(1800, 2400)
         val key = cacheKey(pageNumber, renderW)
         bitmapCache.get(key)?.let { return it }
 
@@ -256,7 +257,7 @@ private class MushafPdfEngine {
                         postScale(scaleX, scaleY)
                     }
                     val destClip = AndroidRect(0, 0, renderW, renderH)
-                    page.render(bitmap, destClip, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    page.render(bitmap, destClip, matrix, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
                     bitmapCache.put(key, bitmap)
                     bitmap
                 } finally {
@@ -272,7 +273,7 @@ private class MushafPdfEngine {
         allowedRange: IntRange,
         targetWidthPx: Int
     ) {
-        val renderW = targetWidthPx.coerceIn(1400, 2800)
+        val renderW = targetWidthPx.coerceIn(1800, 2400)
         val next = (pageNumber + 1).coerceAtMost(allowedRange.last)
         val prev = (pageNumber - 1).coerceAtLeast(allowedRange.first)
         if (next != pageNumber && bitmapCache.get(cacheKey(next, renderW)) == null) {
@@ -791,9 +792,9 @@ fun MushafPdfReaderScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             val viewportWidthPx = with(density) { maxWidth.toPx() }
-            val targetWidthPx = (viewportWidthPx * zoomScale * if (enhanceVerseClarity) 1.65f else 1.40f)
+            val targetWidthPx = (viewportWidthPx * zoomScale * if (enhanceVerseClarity) 2.0f else 1.75f)
                 .roundToInt()
-                .coerceIn(1400, 2800)
+                .coerceIn(1800, 2400)
 
             LaunchedEffect(absolutePage, isPdfReady, targetWidthPx, activeRange, readingMode) {
                 if (isPdfReady) {
@@ -2186,6 +2187,7 @@ private fun SingleMushafPageSlot(
                                 contentDescription = "صفحة المصحف ${pageNumber.toArabicIndic()}",
                                 contentScale = ContentScale.FillBounds,
                                 colorFilter = colorFilter,
+                                filterQuality = FilterQuality.High,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -2379,6 +2381,7 @@ private fun VerticalFeedMushafPageCard(
                                 contentDescription = "صفحة المصحف ${pageNumber.toArabicIndic()}",
                                 contentScale = ContentScale.FillBounds,
                                 colorFilter = colorFilter,
+                                filterQuality = FilterQuality.High,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
