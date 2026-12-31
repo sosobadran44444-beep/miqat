@@ -58,7 +58,7 @@ data class DhikrUiState(
     val selectedVoiceProfile: DhikrVoiceProfile = DhikrVoiceProfile.SALAWAT_PRIMARY_RECORDING,
     val isSpeakingVoice: Boolean = false,
     val activeVoiceTitle: String? = null,
-    val salawatReminderEnabled: Boolean = false,
+    val salawatReminderEnabled: Boolean = true,
     val salawatReminderIntervalMinutes: Int = SalawatReminderScheduler.DEFAULT_INTERVAL_MINUTES,
     val filteredHadiths: List<HadithItem> = HadithData.allHadiths,
     val totalHadithCount: Int = HadithData.allHadiths.size,

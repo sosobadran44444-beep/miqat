@@ -8,11 +8,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -69,10 +75,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -97,6 +105,7 @@ import com.example.ui.components.Glass3DPill
 import com.example.ui.components.QuranAdvancedPlayerSheet
 import com.example.ui.components.QuranDownloadsManagerSheet
 import com.example.ui.components.QuranGlobalMiniPlayerBar
+import com.example.ui.components.rememberReduceMotionEnabled
 import com.example.ui.screens.AdhkarScreen
 import com.example.ui.screens.MushafPdfReaderScreen
 import com.example.ui.screens.PrayerTimesScreen
@@ -432,24 +441,76 @@ fun MiqatApp(appContainer: AppContainer) {
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             )
                         }
+                        val reduceMotion = rememberReduceMotionEnabled()
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        val endDirection = if (isRtl) -1 else 1
+                        val topLevelRouteSet = remember(topDestinations) {
+                            topDestinations.map { it.route }.toSet()
+                        }
+
                         Box(modifier = Modifier.weight(1f)) {
                             NavHost(
                                 navController = navController,
                                 startDestination = AppRoutes.PRAYER_TIMES,
                                 enterTransition = {
-                                    fadeIn(animationSpec = tween(220)) +
-                                        slideInHorizontally(animationSpec = tween(220)) { it / 14 }
+                                    val fromRoute = initialState.destination.route
+                                    val toRoute = targetState.destination.route
+                                    when {
+                                        reduceMotion -> EnterTransition.None
+                                        toRoute?.startsWith("mushaf_pdf_reader") == true ->
+                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f)
+                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
+                                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                                                slideInVertically(tween(180, easing = FastOutSlowInEasing)) { 20 }
+                                        else ->
+                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { endDirection * (it / 5) }
+                                    }
                                 },
                                 exitTransition = {
-                                    fadeOut(animationSpec = tween(180))
+                                    val fromRoute = initialState.destination.route
+                                    val toRoute = targetState.destination.route
+                                    when {
+                                        reduceMotion -> ExitTransition.None
+                                        toRoute?.startsWith("mushaf_pdf_reader") == true ->
+                                            fadeOut(tween(180, easing = FastOutSlowInEasing))
+                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
+                                            fadeOut(tween(150, easing = FastOutSlowInEasing))
+                                        else ->
+                                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                                slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -endDirection * (it / 8) }
+                                    }
                                 },
                                 popEnterTransition = {
-                                    fadeIn(animationSpec = tween(220)) +
-                                        slideInHorizontally(animationSpec = tween(220)) { -it / 14 }
+                                    val fromRoute = initialState.destination.route
+                                    val toRoute = targetState.destination.route
+                                    when {
+                                        reduceMotion -> EnterTransition.None
+                                        fromRoute?.startsWith("mushaf_pdf_reader") == true ->
+                                            fadeIn(tween(180, easing = FastOutSlowInEasing))
+                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
+                                            fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                                                slideInVertically(tween(180, easing = FastOutSlowInEasing)) { 20 }
+                                        else ->
+                                            fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                                slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { -endDirection * (it / 8) }
+                                    }
                                 },
                                 popExitTransition = {
-                                    fadeOut(animationSpec = tween(180)) +
-                                        slideOutHorizontally(animationSpec = tween(180)) { it / 14 }
+                                    val fromRoute = initialState.destination.route
+                                    val toRoute = targetState.destination.route
+                                    when {
+                                        reduceMotion -> ExitTransition.None
+                                        fromRoute?.startsWith("mushaf_pdf_reader") == true ->
+                                            fadeOut(tween(200, easing = FastOutSlowInEasing)) +
+                                                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f)
+                                        fromRoute in topLevelRouteSet && toRoute in topLevelRouteSet ->
+                                            fadeOut(tween(150, easing = FastOutSlowInEasing))
+                                        else ->
+                                            fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                                                slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { endDirection * (it / 5) }
+                                    }
                                 }
                             ) {
                             composable(AppRoutes.PRAYER_TIMES) {

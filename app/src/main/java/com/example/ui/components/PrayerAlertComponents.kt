@@ -234,14 +234,15 @@ fun PrayerAlertCustomizerDialog(
     var preOverride by remember(prayerType, currentConfig) { mutableStateOf(currentConfig.preAdhanMinutesOverride) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Glass3DCard(
-            shape = RoundedCornerShape(24.dp),
-            elevation = 18.dp,
-            glassOpacityBoost = 0.14f,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("prayer_alert_customizer_dialog_${prayerType.name.lowercase()}")
-        ) {
+        FadeDialogContent {
+            Glass3DCard(
+                shape = RoundedCornerShape(24.dp),
+                elevation = 18.dp,
+                glassOpacityBoost = 0.14f,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("prayer_alert_customizer_dialog_${prayerType.name.lowercase()}")
+            ) {
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -428,6 +429,7 @@ fun PrayerAlertCustomizerDialog(
                     }
                 }
             }
+        }
         }
     }
 }

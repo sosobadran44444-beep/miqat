@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -77,6 +78,8 @@ import com.example.ui.components.Glass3DIconOrb
 import com.example.ui.components.Glass3DPill
 import com.example.ui.components.MashrabiyaLatticeOverlay
 import com.example.ui.components.OctagonalSurahBadge
+import com.example.ui.components.rememberReduceMotionEnabled
+import com.example.ui.components.staggeredListItemEnter
 import com.example.ui.components.toArabicIndic
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.LocalMiqatTokens
@@ -95,6 +98,7 @@ fun QuranListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val audioState by viewModel.audioState.collectAsStateWithLifecycle()
+    val reduceMotion = rememberReduceMotionEnabled()
 
     LaunchedEffect(audioState.errorMessage) {
         val msg = audioState.errorMessage ?: return@LaunchedEffect
@@ -375,7 +379,7 @@ fun QuranListScreen(
                 }
             }
 
-            items(uiState.surahs, key = { it.number }) { surah ->
+            itemsIndexed(uiState.surahs, key = { _, surah -> surah.number }) { index, surah ->
                 val isThisSurahActive = audioState.surahNumber == surah.number
                 val isDownloadingThis = audioState.isDownloading(surah.number, uiState.selectedReciter)
                 val isQueuedThis = audioState.isQueued(surah.number, uiState.selectedReciter)
@@ -391,7 +395,8 @@ fun QuranListScreen(
                     onPlayToggle = { viewModel.playOrToggleSurah(surah) },
                     onDownloadAudio = {
                         viewModel.downloadSurahAudio(surah) { msg -> onShowMessage(msg) }
-                    }
+                    },
+                    modifier = Modifier.staggeredListItemEnter(index, reduceMotion)
                 )
             }
         }
@@ -685,7 +690,8 @@ private fun SurahRowCard(
     downloadProgress: Float,
     onClick: () -> Unit,
     onPlayToggle: () -> Unit,
-    onDownloadAudio: () -> Unit
+    onDownloadAudio: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalMiqatTokens.current
     val active = isPlayingThis || isBufferingThis
@@ -703,7 +709,7 @@ private fun SurahRowCard(
         isHighlighted = active,
         elevation = if (active) 12.dp else 7.dp,
         onClick = onClick,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("surah_card_${surah.number}")
     ) {

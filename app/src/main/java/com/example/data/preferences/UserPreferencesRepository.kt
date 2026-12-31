@@ -61,7 +61,7 @@ data class UserPreferencesState(
     val useDedicatedFajrAdhan: Boolean = true,
     val respectSilentMode: Boolean = false,
     val defaultPreAdhanMinutes: Int = 10,
-    val salawatReminderEnabled: Boolean = false,
+    val salawatReminderEnabled: Boolean = true,
     val salawatReminderIntervalMinutes: Int = 60,
     val perPrayerConfigs: Map<PrayerType, PrayerAlertConfig> = defaultPerPrayerConfigs(),
     val quranFontSizeSp: Float = 24f,
@@ -249,7 +249,7 @@ class UserPreferencesRepository(private val context: Context) {
             useDedicatedFajrAdhan = prefs[Keys.USE_DEDICATED_FAJR_ADHAN] ?: true,
             respectSilentMode = prefs[Keys.RESPECT_SILENT_MODE] ?: false,
             defaultPreAdhanMinutes = prefs[Keys.DEFAULT_PRE_ADHAN_MINUTES] ?: 10,
-            salawatReminderEnabled = prefs[Keys.SALAWAT_REMINDER_ENABLED] ?: false,
+            salawatReminderEnabled = prefs[Keys.SALAWAT_REMINDER_ENABLED] ?: true,
             salawatReminderIntervalMinutes = (prefs[Keys.SALAWAT_REMINDER_INTERVAL_MINUTES] ?: 60).let {
                 if (it in setOf(15, 30, 60)) it else 60
             },

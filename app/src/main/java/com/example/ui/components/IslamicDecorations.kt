@@ -706,12 +706,13 @@ fun CityPickerDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Glass3DCard(
-            shape = RoundedCornerShape(28.dp),
-            glassOpacityBoost = 0.30f,
-            elevation = 18.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        FadeDialogContent {
+            Glass3DCard(
+                shape = RoundedCornerShape(28.dp),
+                glassOpacityBoost = 0.30f,
+                elevation = 18.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -892,6 +893,7 @@ fun CityPickerDialog(
                     }
                 }
             }
+        }
         }
     }
 }

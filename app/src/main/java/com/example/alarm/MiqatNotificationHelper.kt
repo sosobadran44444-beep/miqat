@@ -32,7 +32,7 @@ object MiqatNotificationHelper {
     const val DHIKR_CHANNEL_ID = "miqat_dhikr_channel_v3"
     const val SALAWAT_VOICE_CHANNEL_ID = "miqat_salawat_voice_channel_v1"
     const val DHIKR_SILENT_VOICE_CHANNEL_ID = "miqat_dhikr_voice_silent_v1"
-    const val SALAWAT_REMINDER_CHANNEL_ID = "miqat_salawat_reminder_channel_v1"
+    const val SALAWAT_REMINDER_CHANNEL_ID = "miqat_salawat_reminder_channel_v2"
     const val QURAN_AUDIO_CHANNEL_ID = "miqat_quran_audio_channel_v1"
 
     fun resolvePhoneAlarmUri(context: Context, fallbackRawRes: Int = R.raw.adhan_chime): Uri {
@@ -160,14 +160,20 @@ object MiqatNotificationHelper {
         }
 
         if (manager.getNotificationChannel(SALAWAT_REMINDER_CHANNEL_ID) == null) {
+            val salawatReminderUri =
+                "android.resource://${context.packageName}/${R.raw.salawat_reminder}".toUri()
+            val audioAttrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
             val salawatReminderChannel = NotificationChannel(
                 SALAWAT_REMINDER_CHANNEL_ID,
                 "تنبيه الصلاة على النبي",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
                 description = "تذكير دوري بالصلاة على نبينا محمد ﷺ"
-                // TODO(sound): Attach approved audio file res/raw/salawat_reminder.mp3 here via setSound(uri, audioAttributes).
-                setSound(null, null)
+                setSound(salawatReminderUri, audioAttrs)
+                enableVibration(true)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             manager.createNotificationChannel(salawatReminderChannel)
@@ -551,6 +557,8 @@ object MiqatNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val salawatReminderUri =
+            "android.resource://${context.packageName}/${R.raw.salawat_reminder}".toUri()
         val message = "اللهم صلِّ على نبينا محمد"
         val notification = NotificationCompat.Builder(context, SALAWAT_REMINDER_CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -559,7 +567,8 @@ object MiqatNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setSound(null)
+            .setSound(salawatReminderUri)
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
             .setContentIntent(openPending)
             .setAutoCancel(true)
             .build()

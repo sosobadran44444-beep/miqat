@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,6 +119,7 @@ import com.example.data.local.DhikrReminderEntity
 import com.example.data.local.ProphetStoriesData
 import com.example.domain.model.DhikrVoiceProfile
 import com.example.ui.components.ContemporaryArchDivider
+import com.example.ui.components.FadeDialogContent
 import com.example.ui.components.Glass3DCard
 import com.example.ui.components.Glass3DIconOrb
 import com.example.ui.components.Glass3DPill
@@ -125,6 +127,8 @@ import com.example.ui.components.MashrabiyaLatticeOverlay
 import com.example.ui.components.ProphetStoryDetailView
 import com.example.ui.components.hadithSectionItems
 import com.example.ui.components.prophetStoriesSectionItems
+import com.example.ui.components.rememberReduceMotionEnabled
+import com.example.ui.components.staggeredListItemEnter
 import com.example.ui.components.toArabicIndic
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.LocalMiqatTokens
@@ -173,6 +177,7 @@ fun AdhkarScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val reduceMotion = rememberReduceMotionEnabled()
     val lifecycleOwner = LocalLifecycleOwner.current
     var permissionRefreshTick by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -507,7 +512,7 @@ fun AdhkarScreen(
                     }
                 }
 
-                items(uiState.items, key = { it.id }) { item ->
+                itemsIndexed(uiState.items, key = { _, item -> item.id }) { index, item ->
                     DhikrReminderCard(
                         item = item,
                         isSelectedForTasbih = uiState.activeTasbihItem?.id == item.id,
@@ -533,7 +538,8 @@ fun AdhkarScreen(
                         },
                         onDelete = if (item.isCustom) {
                             { viewModel.deleteCustomDhikr(item) }
-                        } else null
+                        } else null,
+                        modifier = Modifier.staggeredListItemEnter(index, reduceMotion)
                     )
                 }
             } else if (uiState.selectedTab == AdhkarTab.HADITH_SHARIF) {
@@ -1302,7 +1308,8 @@ private fun DhikrReminderCard(
     onSpeakNow: () -> Unit,
     onEditSchedule: () -> Unit,
     onTestNow: () -> Unit,
-    onDelete: (() -> Unit)?
+    onDelete: (() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalMiqatTokens.current
     val primaryText = if (isSelectedForTasbih || !tokens.isLight) Color.White else tokens.onBackground
@@ -1313,7 +1320,7 @@ private fun DhikrReminderCard(
         isHighlighted = isSelectedForTasbih,
         elevation = if (isSelectedForTasbih) 12.dp else 7.dp,
         onClick = onSelectTasbih,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .testTag("dhikr_card_${item.id}")
     ) {
@@ -1615,12 +1622,13 @@ private fun DhikrScheduleDialog(
     var voiceEnabled by remember { mutableStateOf(initialVoiceEnabled) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Glass3DCard(
-            shape = RoundedCornerShape(26.dp),
-            glassOpacityBoost = 0.30f,
-            elevation = 16.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        FadeDialogContent {
+            Glass3DCard(
+                shape = RoundedCornerShape(26.dp),
+                glassOpacityBoost = 0.30f,
+                elevation = 16.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
@@ -1808,6 +1816,7 @@ private fun DhikrScheduleDialog(
                     }
                 }
             }
+        }
         }
     }
 }
