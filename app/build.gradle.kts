@@ -18,7 +18,7 @@ android {
     targetSdk = 36
     versionCode = 4
     versionName = "1.3"
-    buildConfigField("String", "APP_UPDATE_FEED_URL", "\"\"")
+    buildConfigField("String", "APP_UPDATE_FEED_URL", "\"https://raw.githubusercontent.com/sosobadran44444-beep/miqat/main/update.json\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
