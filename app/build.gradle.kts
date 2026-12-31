@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.miqat.quranaq"
     minSdk = 24
     targetSdk = 36
-    versionCode = 5
-    versionName = "1.4"
+    versionCode = 6
+    versionName = "1.5"
     buildConfigField("String", "APP_UPDATE_FEED_URL", "\"https://raw.githubusercontent.com/sosobadran44444-beep/miqat/main/update.json\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
